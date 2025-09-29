@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>單字練習アプリ — 結論單字を使用</title>
+  <style>
+    :root{--bg:#f3f4f6;--card:#ffffff;--accent:#2563eb;--muted:#6b7280}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans CJK JP",sans-serif;background:var(--bg);color:#111827}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:880px;background:var(--card);border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.08);padding:28px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .progress{color:var(--muted);font-size:13px}
+
+    .main-area{display:grid;grid-template-columns:1fr;gap:18px}
+    @media (max-width:900px){.main-area{grid-template-columns:1fr;}}
+
+    .card-inner{border-radius:10px;border:1px solid #e6e9ee;padding:20px}
+    .word{font-size:48px;font-weight:700;letter-spacing:0.02em}
+    .pron{font-size:22px;color:#374151;margin-top:6px}
+
+    .answer{margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;border:1px dashed #e6eefb}
+    .label{font-weight:600;margin-bottom:6px}
+
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+    .btn{padding:9px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .btn:active{transform:translateY(1px)}
+    .btn-ghost{background:#f3f4f6}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-accent{background:#10b981;color:#fff}
+    .small{font-size:13px;padding:7px 9px;border-radius:7px}
+
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    .kbd{display:inline-block;background:#111827;color:#fff;padding:2px 6px;border-radius:6px;font-size:12px;margin-left:6px}
+
+    /* エラー表示 */
+    #errorBox{display:none;margin-top:12px;padding:10px;border-radius:8px;background:#fff5f5;border:1px solid #ffdddd;color:#8b1e1e}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="單字練習アプリ">
+      <header>
+        <h1>單字練習アプリ</h1>
+        <div class="progress" id="progress">0 / 0</div>
+      </header>
+
+      <div class="main-area">
+        <section>
+          <div class="card-inner">
+            <div class="word" id="word">—</div>
+            <div class="pron" id="pron">—</div>
+
+            <div id="answerArea" class="answer" aria-live="polite">
+              <div id="answerHint">回答を表示するには「顯示答案」ボタンかスペースキーを押してください。</div>
+              <div id="meaningBlock" style="display:none;">
+                <div class="label">意味（日本語）</div>
+                <div id="meaningText"></div>
+                <div style="height:10px"></div>
+                <div class="label">例文（繁體字）</div>
+                <div id="exampleText" style="white-space:pre-wrap"></div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <div style="display:flex;gap:8px;align-items:center">
+                <button class="btn btn-ghost" id="prevBtn" title="前の単語">◀ 上一題</button>
+                <button class="btn btn-primary" id="toggleBtn" title="回答を表示/非表示">顯示答案</button>
+                <button class="btn btn-ghost" id="nextBtn" title="次の単語">下一題 ▶</button>
+              </div>
+
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-accent small" id="shuffleBtn" title="ランダム順">隨機排序</button>
+                <button class="btn btn-ghost small" id="resetBtn" title="リセット">重設</button>
+              </div>
+            </div>
+
+            <div id="errorBox"></div>
+
+            <footer>
+              ヒント: ← → 切換、空白鍵 顯示/隱藏答案。キーボード操作をサポート。
+              <span class="kbd">Space</span>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        // データ（結論として出した単語リストをここに導入）
+        const DATA = [
+{"word":"阻擋","pronunciation":"ㄗㄨˇ ㄉㄤˇ","meaning":"（物事の進行を）阻む、妨げる","example":"因為施工封路，公車臨時改道，司機只好在路口阻擋交通指揮員的指示，等候後續安排。"},
+{"word":"勸阻","pronunciation":"ㄑㄩㄢˋ ㄗㄨˇ","meaning":"中止や別の選択を勧めて制止する、説得して止めさせる","example":"醫生和家屬多次勸阻患者不要在康復期內重啟高強度運動，但他仍堅持自己的訓練計畫。"},
+{"word":"編組","pronunciation":"ㄅㄧㄢˉ ㄗㄨˇ","meaning":"（人や物を）編成する、グループに組む","example":"為了提高討論效率，老師把班上學生按興趣編組，並在每組分配不同的研究主題。"},
+{"word":"出租","pronunciation":"ㄔㄨˉ ㄗㄨˉ","meaning":"貸し出す、賃貸する","example":"房東決定將閒置的套房出租，希望租金能補貼每月的房屋貸款支出。"},
+{"word":"即使","pronunciation":"ㄐㄧˊ ㄕˇ","meaning":"たとえ〜でも（譲歩を示す）","example":"即使天氣再糟，我們也會如期出發，因為這次的會議已無法再延後。"},
+{"word":"迅速","pronunciation":"ㄒㄩㄣˋ ㄙㄨˋ","meaning":"迅速な、素早い","example":"公司要求客訴處理要迅速回應，並在24小時內提供初步解決方向。"},
+{"word":"光速","pronunciation":"ㄍㄨㄤˉ ㄙㄨˋ","meaning":"光速（比喩的に非常に速い）","example":"新產品上線後，社群討論像光速般擴散，團隊必須馬上回應用戶意見。"},
+{"word":"考驗","pronunciation":"ㄎㄠˇ ㄧㄢˋ","meaning":"試練、テスト、検証","example":"在這次專案中，時間壓力成為團隊的最大考驗，大家必須協調好分工與溝通。"},
+{"word":"見解","pronunciation":"ㄐㄧㄢˋ ㄐㄧㄝˇ","meaning":"見解、意見、解釈","example":"針對這項政策，專家有不同見解，媒體報導也引發社會廣泛討論。"},
+{"word":"押解","pronunciation":"ㄧㄚˉ ㄐㄧㄝˋ","meaning":"被疑者・受刑者を護送する（押送する）","example":"警方昨晚將嫌犯押解回案發地點進行示範重建，以釐清行為動機與事發經過。"},
+{"word":"感官","pronunciation":"ㄍㄢˇ ㄍㄨㄢ","meaning":"感覚（感覚器官）","example":"這款料理強調多重感官體驗，不僅味道豐富，擺盤與香氣也刻意設計以刺激感官。"},
+{"word":"鋒利","pronunciation":"ㄈㄥˉ ㄌㄧˋ","meaning":"鋭利な、切れ味のある","example":"廚師特別重視刀具的鋒利程度，因為那直接影響切工與出菜速度。"},
+{"word":"刀鋒","pronunciation":"ㄉㄠˉ ㄈㄥˉ","meaning":"刃先、（比喩的に）鋭利な境界點","example":"談判進入刀鋒時刻，雙方代表必須極為謹慎，避免情勢失控。"},
+{"word":"頂峰","pronunciation":"ㄉㄧㄥˇ ㄈㄥˉ","meaning":"頂点、最高峰","example":"經過多年努力，他終於站上職業生涯的頂峰，卻也面臨如何維持成就的新挑戰。"},
+{"word":"巔峰","pronunciation":"ㄉㄧㄢˉ ㄈㄥˉ","meaning":"（絶頂の）頂点、最高潮","example":"那一場演出把整個劇團的表現推到巔峰，觀眾席爆發了長時間的掌聲。"},
+{"word":"每逢","pronunciation":"ㄇㄟˇ ㄈㄥˊ","meaning":"〜のたびに、〜ごとに","example":"每逢農曆新年，家家戶戶都會準備年菜招待親友，氣氛特別熱鬧。"},
+{"word":"逢迎","pronunciation":"ㄈㄥˊ ㄧㄥˊ","meaning":"迎合する、へつらう（ネガティブ）","example":"領導批評那些只會逢迎上司的員工，認為真誠與能力比拍馬更重要。"},
+{"word":"大腹便便","pronunciation":"ㄉㄚˋ ㄈㄨˋ ㄅㄧㄢˋ ㄅㄧㄢˋ","meaning":"ぽっこりした大きなお腹（太めであること）","example":"他最近工作忙，常常加班外食，肚子越來越大，朋友都笑稱他大腹便便。"},
+{"word":"巧匠","pronunciation":"ㄑㄧㄠˇ ㄐㄧㄤˋ","meaning":"匠の技をもつ職人、名工","example":"這位老巧匠手工修復古家具已有四十年，許多鄉親都慕名送來委託維修。"},
+{"word":"氣惱","pronunciation":"ㄑㄧˋ ㄋㄠˇ","meaning":"苛立つ、腹を立てる","example":"他因為會議被無故取消感到十分氣惱，決定向主管表達自己的不滿。"},
+{"word":"不便之處","pronunciation":"ㄅㄨˋ ㄅㄧㄢˋ ㄓ ㄔㄨˋ","meaning":"不便な点、不都合な箇所","example":"若本系統升級造成任何不便之處，請即時回報客服，我們會儘速協助處理。"},
+{"word":"分割","pronunciation":"ㄈㄣˉ ㄍㄜˉ","meaning":"分割する、区分する","example":"會議決議將專案分割為三個階段，各階段分別由不同小組負責執行與監督。"},
+{"word":"剖分","pronunciation":"ㄆㄡˇ ㄈㄣˉ","meaning":"詳細に分類・分析する（剖分する）","example":"我們需要將市場資料剖分成不同族群，才能精準制定行銷策略並提高投放效益。"},
+{"word":"劃分","pronunciation":"ㄏㄨㄚˋ ㄈㄣˉ","meaning":"区分する、区画する","example":"市政府已將該地區劃分為住宅、商業與綠地三種用地，並公開徵求民眾意見。"},
+{"word":"針鋒","pronunciation":"ㄓㄣˉ ㄈㄥˉ","meaning":"（比喩的に）鋭い対立点、先鋭な争点","example":"雙方在預算分配問題上針鋒相對，會議現場一度氣氛緊張。"},
+{"word":"多愁善感","pronunciation":"ㄉㄨㄛˉ ㄔㄡˊ ㄕㄢˋ ㄍㄢˇ","meaning":"感傷的で涙もろい、センチメンタルな性格","example":"她天生多愁善感，遇到老電影與懷舊歌曲就會不由自主地回想過去的往事。"},
+{"word":"明察秋毫","pronunciation":"ㄇㄧㄥˊ ㄔㄚˊ ㄑㄧㄡˉ ㄏㄠˊ","meaning":"細部まで見抜く、鋭く洞察する（成語）","example":"這位記者明察秋毫，能從碎片化的資訊中拼湊出完整且有說服力的報導。"},
+{"word":"鎮尺","pronunciation":"ㄓㄣˋ ㄔˇ","meaning":"（かつて使われた）しつけ用の定規、戒尺に近い道具","example":"老一輩教師提到鎮尺時，語氣中既有懷念也有反思，談起過去的教育方式。"},
+{"word":"戒尺","pronunciation":"ㄐㄧㄝˋ ㄔˇ","meaning":"しつけ用の定規（戒めに使う道具）","example":"現代教育已逐漸放棄使用戒尺，取而代之的是以溝通與引導為主的管教方式。"},
+{"word":"魯鈍","pronunciation":"ㄌㄨˇ ㄉㄨㄣˋ","meaning":"判断や反応が鈍い、のろい","example":"面對變化快速的市場，魯鈍的決策方式可能會讓公司錯失良機。"},
+{"word":"齒輪","pronunciation":"ㄔˇ ㄌㄨㄣˊ","meaning":"歯車、ギア","example":"在這台機器內部，一組齒輪的微小損壞就可能導致整個系統停擺。"},
+{"word":"恆齒","pronunciation":"ㄏㄥˊ ㄔˇ","meaning":"永久歯（大人の歯）","example":"兒童乳牙脫落後，恆齒會在數月內萌出，家長應注意口腔衛生與定期檢查。"},
+{"word":"電鋸","pronunciation":"ㄉㄧㄢˋ ㄐㄩˋ","meaning":"電動のこぎり、電鋸","example":"使用電鋸時必須配戴護目鏡與手套，並遵守操作手冊上的安全規範。"},
+{"word":"鋸斷","pronunciation":"ㄐㄩˋ ㄉㄨㄢˋ","meaning":"（のこぎりで）切り断す、鋸断する","example":"工人按照圖紙標示將多餘的金屬板鋸斷，然後再進行打磨與焊接處理。"}
+];
+
+        let items = [...DATA];
+        let idx = 0;
+        let show = false;
+
+        const wordEl = document.getElementById('word');
+        const pronEl = document.getElementById('pron');
+        const progressEl = document.getElementById('progress');
+        const answerHint = document.getElementById('answerHint');
+        const meaningBlock = document.getElementById('meaningBlock');
+        const meaningText = document.getElementById('meaningText');
+        const exampleText = document.getElementById('exampleText');
+        const errorBox = document.getElementById('errorBox');
+
+        function showError(msg) {
+          console.error(msg);
+          errorBox.style.display = 'block';
+          errorBox.textContent = 'エラー: ' + String(msg);
+        }
+
+        function render() {
+          try {
+            const cur = items[idx];
+            if (!cur) throw new Error('データがありません（index=' + idx + ')');
+            wordEl.textContent = cur.word;
+            pronEl.textContent = cur.pronunciation;
+            progressEl.textContent = (idx + 1) + ' / ' + items.length;
+
+            if (show) {
+              answerHint.style.display = 'none';
+              meaningBlock.style.display = 'block';
+              meaningText.textContent = cur.meaning;
+              exampleText.textContent = cur.example;
+            } else {
+              answerHint.style.display = '';
+              meaningBlock.style.display = 'none';
+            }
+          } catch (err) {
+            showError(err.message || err);
+          }
+        }
+
+        function toggleAnswer() {
+          try {
+            show = !show;
+            document.getElementById('toggleBtn').textContent = show ? '隱藏答案' : '顯示答案';
+            render();
+          } catch (err) { showError(err); }
+        }
+
+        function next() {
+          try {
+            idx = (idx + 1) % items.length;
+            show = false;
+            document.getElementById('toggleBtn').textContent = '顯示答案';
+            render();
+          } catch (err) { showError(err); }
+        }
+        function prev() {
+          try {
+            idx = (idx - 1 + items.length) % items.length;
+            show = false;
+            document.getElementById('toggleBtn').textContent = '顯示答案';
+            render();
+          } catch (err) { showError(err); }
+        }
+
+        function shuffle() {
+          try {
+            for (let i = items.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [items[i], items[j]] = [items[j], items[i]];
+            }
+            idx = 0; show = false; document.getElementById('toggleBtn').textContent = '顯示答案'; render();
+          } catch (err) { showError(err); }
+        }
+
+        function resetAll() {
+          try {
+            items = [...DATA]; idx = 0; show = false; document.getElementById('toggleBtn').textContent = '顯示答案'; render();
+          } catch (err) { showError(err); }
+        }
+
+        document.getElementById('nextBtn').addEventListener('click', next);
+        document.getElementById('prevBtn').addEventListener('click', prev);
+        document.getElementById('toggleBtn').addEventListener('click', toggleAnswer);
+        document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+        document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+        // keyboard support
+        window.addEventListener('keydown', (e) => {
+          try {
+            if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); toggleAnswer(); }
+            else if (e.key === 'ArrowRight') next();
+            else if (e.key === 'ArrowLeft') prev();
+          } catch (err) { showError(err); }
+        });
+
+        // global error catch (for uncaught errors)
+        window.addEventListener('error', (ev) => {
+          showError(ev.message || '不明なエラー');
+        });
+
+        // initial render
+        render();
+      } catch (err) {
+        const el = document.getElementById('errorBox');
+        if (el) { el.style.display = 'block'; el.textContent = '初期化エラー: ' + String(err); }
+        console.error('初期化エラー', err);
+      }
+    });
+  </script>
+</body>
+</html>
